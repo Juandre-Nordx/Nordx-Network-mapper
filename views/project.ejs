@@ -1,0 +1,64 @@
+<%- include('header') %>
+<% const d=p.details,url='/projects/'+p.id, team=id=>assets.team.find(i=>i.id===id)?.name||'—'; %>
+<a href="/sites/<%= p.site_id %>"><%= p.client %> / <%= p.site %></a>
+<p class="eyebrow"><%= p.reference %> · <%= d.type %></p>
+<h1><%= p.name %></h1>
+<span class="badge"><%= p.status %></span> · <%= d.priority %> priority · <%= d.progress %>%
+<p><% if(manage){ %><a href="<%= url %>/edit">Edit project</a> · <a href="<%= url %>/handover">Handover PDF</a> · <a href="<%= url %>/delivery">Quotes &amp; delivery</a> · <a href="#cost">Costing</a> · <% } %><a href="<%= url %>/survey">Site survey</a> · <a href="#tasks">Tasks</a> · <a href="#history">History</a></p>
+<div class="grid"><section class="card"><h2>Overview</h2>
+<p><%= d.start||'—' %> → <%= d.deadline||'—' %> · Manager <%= team(d.manager) %></p>
+<p>Team · <%= d.technicians.map(team).join(', ')||'—' %></p>
+<% for(const k of ['description','scope','notes']){ if(d[k]){ %><strong><%= k %></strong><p class="multiline"><%= d[k] %></p><% }} %>
+</section><section class="card"><h2>Site records</h2>
+<% for(const k of ['plans','uploads','equipment']){ %>
+<strong><%= k %></strong>
+<% for(const i of assets[k].filter(i=>d[k].includes(i.id))){ %>
+<p><a href="<%= k==='equipment'?'/sites/'+p.site_id:'/'+k+'/'+i.id %>"><%= i.name %> · #<%= i.id %></a></p>
+<% } %><hr><% } %></section></div>
+<h2 id="tasks">Tasks · <%= tasks.length %></h2>
+<% if(manage){ %>
+<form class="card fields" method="post" action="<%= url %>/tasks">
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<label>Task<input required name="title" maxlength="160"></label>
+<label>Assign to<select name="owner"><option value="">Unassigned</option><% for(const u of assets.team){ %><option value="<%= u.id %>"><%= u.name %></option><% } %></select></label>
+<label>Due<input type="date" name="due"></label>
+<label>Priority<select name="priority"><option>Normal</option><option>Low</option><option>High</option><option>Urgent</option></select></label>
+<button>Add task</button></form>
+<% if(d.equipment.length){ %><form method="post" action="<%= url %>/generate">
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<p>Generate missing tasks for linked equipment</p>
+<button name="phase" value="Install">Installation</button> <button name="phase" value="Commission">Commissioning</button></form><% }} %>
+<% for(const t of tasks){ %><section class="card">
+<h3><%= t.title %></h3><p><%= t.owner||'Unassigned' %> · <%= t.priority %> · <%= t.due?new Date(t.due).toLocaleDateString('sv-SE',{timeZone:'Africa/Johannesburg'}):'No deadline' %> · <%= t.state %> · <%= t.minutes %> min</p>
+<% if(manage){ %>
+<details><summary>Assign or reschedule</summary>
+<form class="fields" method="post" action="<%= url %>/tasks/<%= t.id %>/assign">
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<label>Owner<select required name="owner"><option value="">Select owner</option><% for(const u of assets.team){ %><option value="<%= u.id %>" <%= u.id===t.owner_id?'selected':'' %>><%= u.name %></option><% } %></select></label>
+<label>Due<input type="date" name="due" value="<%= t.due?new Date(t.due).toLocaleDateString('sv-SE',{timeZone:'Africa/Johannesburg'}):'' %>"></label>
+<button>Schedule</button></form></details><% } %>
+<% if(manage||(user.id===t.owner_id&&t.state!=='Done')){ %>
+<form class="fields" method="post" action="<%= url %>/tasks/<%= t.id %>">
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<% if(t.phase==='Commission'){ %><div><strong>Required for review</strong>
+<% for(const key of checks){ %><label><input type="checkbox" name="checks" value="<%= key %>" <%= t.checks.includes(key)?'checked':'' %>> <%= key %></label><% } %></div><% } %>
+<label>State<select name="state"><% for(const s of ['Open','In progress','Blocked','Review',...(manage?['Done']:[])]){ %><option <%= t.state===s?'selected':'' %>><%= s %></option><% } %></select></label>
+<label>Total minutes<input type="number" min="0" name="minutes" value="<%= t.minutes %>" required></label>
+<label>Notes / reason if blocked<input name="reason" value="<%= t.reason %>"></label><button>Update task</button></form>
+<% }else{ %><p><%= t.reason %></p><% } %></section><% } %>
+<% if(manage){ %>
+<h2 id="cost">Costing · ZAR</h2><section class="card">
+<div class="fields"><% for(const k of budgets){ %><div><%= k %><p><%= d[k]||'—' %></p></div><% } %></div>
+<% for(const i of items){ %><p><%= i.quantity %> × <%= i.label %> · <%= i.supplied?'Client supplied':i.unit_cost==null?'Unpriced':'R'+i.unit_cost+' each' %></p><% } %>
+<form class="fields" method="post" action="<%= url %>/items">
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<label>Item<input required name="label" maxlength="160"></label>
+<label>Linked device<select name="equipment"><option value="">None</option><% for(const i of assets.equipment.filter(i=>d.equipment.includes(i.id)&&!items.some(line=>line.equipment_id===i.id))){ %><option value="<%= i.id %>"><%= i.name %></option><% } %></select></label>
+<label>Quantity<input type="number" name="quantity" min="1" value="1" required></label>
+<label>Unit cost ex VAT<input type="number" step="0.01" min="0" name="cost" placeholder="Unpriced"></label>
+<label><input type="checkbox" name="supplied" value="yes"> Client supplied</label><button>Add cost item</button></form>
+<p>Estimates use entered lines only. Include labour and extras before relying on profit.</p>
+<div class="fields"><% for(const [key,value] of Object.entries(summary)){ %><div><%= key %><h3><%= value %></h3></div><% } %></div></section><% } %>
+<h2 id="history">Activity history</h2>
+<% for(const e of history){ %><p><%= new Date(e.occurred).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'}) %> · <%= e.name %> · <%= e.action %></p><% } %>
+<%- include('footer') %>

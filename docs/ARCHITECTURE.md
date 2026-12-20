@@ -1,0 +1,4 @@
+# Request flow
+Express session → active user and version → CSRF → login gate → projects.js. Client grants apply to all projects under a site. Assignment does not grant access. Admins edit profiles, projects, costs and assignments. Assigned technicians submit work for review. Only admins mark Done. EJS renders escaped data. The cost service uses integer cents and VAT basis points rounded half-up to cents. Project history stores cost data, so only action summaries are displayed.
+
+The survey module uses fixed canvas coordinates with server-side bounds and optimistic revision checks. Delivery routes require administrator access. PDFKit handover uses an explicit field selection, omitting prices, task notes and internal project notes. Review free-text scope before sharing. The PDF is a live review report, not a signed record.

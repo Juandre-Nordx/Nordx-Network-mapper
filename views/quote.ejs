@@ -1,0 +1,11 @@
+<%- include('header') %>
+<p class="eyebrow">NORDX / FIXED PRICE QUOTATION / Q-<%= q.id %></p>
+<h1><%= s.name %></h1><h2><%= s.client %> · <%= s.site %></h2>
+<p><%= s.reference %> · Issued <%= new Date(q.issued).toLocaleDateString('sv-SE',{timeZone:'Africa/Johannesburg'}) %> · Valid through <%= s.expiry %></p>
+<p class="multiline"><%= s.scope %></p>
+<section class="card"><h2>Included scope</h2>
+<% for(const i of s.items){ %><p><%= i.quantity %> × <%= i.label %><%= i.supplied?' (client supplied)':'' %></p><% } %>
+<hr><p>Excluding VAT · R<%= s.sale %></p><p>VAT (<%= s.rate %>%) · <%= s.tax %></p><h2>Total · <%= s.total %></h2></section>
+<h2>Terms and payment</h2><p class="multiline"><%= s.terms %></p>
+<p>Accepted by __________________ Signature __________________ Date __________</p>
+<%- include('footer') %>

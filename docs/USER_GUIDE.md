@@ -1,0 +1,7 @@
+# First project
+1. As an administrator, open Clients, choose a client and site, and enter profile details. Use one contact per line. Grant technicians client access before assignment.
+2. Add equipment, plans and photos at the site. Select New project and link records. Enter ZAR amounts excluding VAT and verify the tax rate. Edit project to change the stage or links. Reload and reconcile conflicts manually.
+3. Open Site survey. Select the background before calibration. Mark two known points and enter metres. Trace one perimeter and one cable route. Set camera data before each placement, check red samples and save explicitly. Engineering opens independent example calculations.
+4. Enter all costs including labour. Leave unknown amounts blank. Confirm quantities carefully before submission. Under Quotes & delivery, issue a fixed-price snapshot, review the printable page and separately record a documented client decision. No email is sent. Acceptance is final in this version.
+5. Record cumulative deliveries. Generate installation and commissioning tasks, assign them individually and set due dates. Technicians log cumulative minutes and submit for review. Require evidence separately. Administrators verify checks and mark Done.
+6. Register each commissioned device with its serial and service date. Check the handover PDF, verify free text for confidentiality and attach separate site plans before distribution.

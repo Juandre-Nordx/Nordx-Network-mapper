@@ -1,0 +1,30 @@
+<%- include('header') %>
+<% const d=p.details; %>
+<a href="/sites/<%= p.site_id %>">← <%= p.site %></a>
+<h1><%= p.reference||'New project' %></h1>
+<form method="post" action="<%= p.id?'/projects/'+p.id:'/sites/'+p.site_id+'/projects' %>">
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<input type="hidden" name="revision" value="<%= p.revision %>">
+<section class="card fields">
+<label>Project name<input required name="name" maxlength="160" value="<%= p.name %>"></label>
+<label>Status<select name="status"><% for(const s of stages){ %><option <%= s===p.status?'selected':'' %>><%= s %></option><% } %></select></label>
+<label>Type<input name="type" value="<%= d.type %>"></label>
+<label>Priority<select name="priority"><% for(const s of ['Normal','Low','High','Urgent']){ %><option <%= d.priority===s?'selected':'' %>><%= s %></option><% } %></select></label>
+<label>Start<input type="date" name="start" value="<%= d.start %>"></label>
+<label>Deadline<input type="date" name="deadline" value="<%= d.deadline %>"></label>
+<label>Progress (%)<input name="progress" type="number" min="0" max="100" value="<%= d.progress??0 %>"></label>
+<label>Project manager<select name="manager"><option value="">Unassigned</option><% for(const u of assets.team){ %><option value="<%= u.id %>" <%= d.manager===u.id?'selected':'' %>><%= u.name %></option><% } %></select></label>
+<% for(const k of ['description','scope','notes']){ %><label><%= k %><textarea maxlength="3000" name="<%= k %>"><%= d[k] %></textarea></label><% } %>
+</section>
+<h2>Team &amp; site records</h2>
+<section class="card fields">
+<% for(const [key,items] of Object.entries(assets)){ const k=key==='team'?'technicians':key; %>
+<div><strong><%= k %></strong>
+<% if(!items.length){ %><p>No records at this site</p><% } %>
+<% for(const i of items){ %><label><input type="checkbox" name="<%= k %>" value="<%= i.id %>" <%= d[k]?.includes(i.id)?'checked':'' %>> <%= i.name %> · #<%= i.id %></label><% } %></div>
+<% } %></section>
+<h2>Financials · ZAR</h2>
+<section class="card fields">
+<% for(const k of [...budgets,'vat']){ %><label><%= k==='vat'?'VAT rate (%)':k %><input name="<%= k %>" type="number" min="0" step="0.01" value="<%= d[k]??(k==='vat'?15:'') %>"></label><% } %>
+</section><button>Save project</button></form>
+<%- include('footer') %>

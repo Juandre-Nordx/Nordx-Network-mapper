@@ -1,0 +1,13 @@
+<% const data=record.profile, column=table==='clients'?'contact':'address'; %>
+<% if(data.archived){ %><span class="badge">Archived</span><% } %>
+<details class="card"><summary>Profile &amp; contacts</summary>
+<form method="post" action="/<%= table %>/<%= record.id %>/profile">
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<fieldset class="fields" <%= manage?'':'disabled' %>>
+<% for(const k of ['name',column,...fields[table],'latitude','longitude']){ %>
+<label><%= k %><textarea name="<%= k %>" maxlength="3000"><%= record[k]??data[k]??'' %></textarea></label>
+<% } %>
+<label><input type="checkbox" name="archived" value="yes" <%= data.archived?'checked':'' %>> Archived</label>
+</fieldset>
+<% if(manage){ %><button>Save profile</button><% } %>
+</form></details>

@@ -9,3 +9,25 @@ input[type=color]{min-width:64px;width:80px;height:44px;padding:4px;cursor:point
 main:has(#diagram){max-width:1800px;padding-left:3%;padding-right:3%}#diagram{height:clamp(480px,75vh,1000px);height:clamp(480px,75svh,1000px)}
 
 .device-details[hidden]{display:none}.device-details{margin-top:20px;padding:20px;background:#f1f6ed;border:1px solid #dce4d9;border-radius:10px}.device-details .row{margin-bottom:16px}.device-details .row label{min-width:160px}.device-details textarea{min-height:75px}
+
+/* Project workspace */
+header{background:#10263d}
+nav{flex-wrap:wrap}
+header nav a:hover{color:#81dcff}
+.fields,.stats,.project-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px;align-items:end}
+.fields{border:none;min-width:0;padding:16px 0}
+.fields label,.fields strong{display:block;overflow-wrap:anywhere}
+.fields input[type=checkbox]{width:auto;min-height:0;display:inline}
+.fields textarea{width:100%;min-height:84px}
+.fields button{background:#075985}
+.stats strong{display:block;color:#075985;font-size:32px}
+.project-row{text-decoration:none;align-items:center;border-left:4px solid #0781b9}
+.project-row:hover{background:#effaff}
+.project-row progress{accent-color:#057fab;max-width:100%}
+.multiline{white-space:pre-wrap}
+summary{cursor:pointer;font-weight:700}
+.card,main h1{overflow-wrap:anywhere}
+@media(max-width:540px){.stats{grid-template-columns:1fr 1fr;gap:8px}.stats .card{padding:14px}}
+#drawing{display:block;width:100%;background:white;cursor:crosshair;border-radius:10px}
+#metrics{display:block;background:#10263d;color:white;padding:16px;border-radius:10px}
+@media print{header,footer,nav{display:none!important}.card{box-shadow:none}body{background:white}}
