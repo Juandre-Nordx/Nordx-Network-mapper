@@ -82,6 +82,7 @@ test('authenticated planning workflow, persistence, exports, uploads and authori
  const project=created.headers.location;
  assert.match((await a.get('/projects')).text,/NDX-\d{4}-0001/);
  assert.equal((await a.get(project+'/edit')).status,200);
+ assert.equal((await post(project,{...data,status:'Completed',revision:1})).status,409);
  assert.equal((await post(project,{...data,status:'Approved',revision:1})).status,302);
  assert.equal((await post(project,{...data,revision:1})).status,409);
  for(let i=0;i<2;i++)assert.equal((await post(project+'/generate',{phase:'Install'})).status,302);

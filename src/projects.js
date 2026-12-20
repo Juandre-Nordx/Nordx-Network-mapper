@@ -73,9 +73,9 @@ export function registerProjects(app,{db,admin,site,canClient}){
    next();
  }
  // The change and all of its audit records commit in one statement.
- async function change(req,sql,args,action){
+ async function change(req,sql,args,action,key='project_id'){
    return rows('WITH changed AS ('+sql+' RETURNING *) INSERT INTO project_events(project_id,actor,action,snapshot) SELECT '+
-     (action.startsWith('Project ')?'id':'project_id')+',$'+(args.length+1)+',$'+(args.length+2)+',to_jsonb(changed) FROM changed RETURNING project_id',
+     key+',$'+(args.length+1)+',$'+(args.length+2)+',to_jsonb(changed) FROM changed RETURNING project_id',
      [...args,req.user.id,action]);
  }
  registerDelivery(app,{project,admin,rows,change});
@@ -107,11 +107,22 @@ export function registerProjects(app,{db,admin,site,canClient}){
      const selected=key==='team'?[...details.technicians,details.manager].filter(Boolean):details[key];
      if(selected.some(value=>!items.some(i=>i.id===value)))return res.sendStatus(400);
    }
+   if(status==='Completed'){
+     if(!req.project)return res.status(409).send('Create the project before completing it.');
+     const [open]=await rows(`SELECT 1 WHERE EXISTS(
+       SELECT FROM tasks WHERE project_id=$1 AND state!='Done'
+     ) OR EXISTS(
+       SELECT FROM unnest($2::int[]) AS device(id)
+       WHERE NOT EXISTS(SELECT FROM tasks WHERE project_id=$1 AND equipment_id=device.id
+         AND phase='Commission' AND state='Done')
+     )`,[req.project.id,details.equipment]);
+     if(open)return res.status(409).send('Resolve open tasks and commission each linked device before completion.');
+   }
    const args=[name,status,JSON.stringify(details)];
    const [record]=req.project?
      await change(req,'UPDATE projects SET name=$1,status=$2,details=$3,revision=revision+1,updated_at=now() WHERE id=$4 AND revision=$5',
-       [...args,req.project.id,id.parse(req.body.revision)],'Project updated'):
-     await change(req,'INSERT INTO projects(name,status,details,site_id) VALUES($1,$2,$3,$4)',[...args,siteId],'Project created');
+       [...args,req.project.id,id.parse(req.body.revision)],'Project updated','id'):
+     await change(req,'INSERT INTO projects(name,status,details,site_id) VALUES($1,$2,$3,$4)',[...args,siteId],'Project created','id');
    if(!record)return res.status(409).send('Another editor saved changes. Reload before editing.');
    res.redirect('/projects/'+record.project_id);
  }

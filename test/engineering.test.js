@@ -41,3 +41,11 @@ test('scaled fence, open route and perimeter union with blind zones',()=>{
  assert.equal(gaps(fence,[{...cam,near:80}],0.5).metres,400);
  assert.throws(()=>drawing.parse({fence,background:null,metres:100,calibration:[fence[0],fence[0]],cameras:[],cable:[]}));
 });
+
+test('margin and markup use different bases and tolerate zero',()=>{
+ const d={'Selling price ex VAT':'100',vat:'15'};
+ const r=totals([{quantity:1,unit_cost:'80'}],d);
+ assert.equal(r['Gross margin'],'20.00%');
+ assert.equal(r.Markup,'25.00%');
+ assert.equal(totals([{quantity:1,unit_cost:'0'}],d).Markup,'Undefined');
+});
