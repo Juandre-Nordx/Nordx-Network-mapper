@@ -28,7 +28,18 @@ export function createApp({db,sessionStore,production=isProduction(),uploadDir=u
  app.set('env',production?'production':'development');
  app.set('trust proxy',trustProxy);
  app.set('views',path.join(root,'views'));app.set('view engine','ejs');
- app.use(helmet({contentSecurityPolicy:{directives:{'upgrade-insecure-requests':production?[]:null,'img-src':["'self'","data:"],'script-src':["'self'"],'style-src':["'self'","'unsafe-inline'"]}}}));
+ const defaults=helmet({contentSecurityPolicy:{directives:{'upgrade-insecure-requests':production?[]:null,
+   'img-src':["'self'","data:"],'script-src':["'self'"],'style-src':["'self'","'unsafe-inline'"]}}});
+ const google=['https://*.googleapis.com','https://*.gstatic.com'];
+ const mapHeaders=helmet({referrerPolicy:{policy:'strict-origin-when-cross-origin'},
+   contentSecurityPolicy:{directives:{'upgrade-insecure-requests':production?[]:null,
+    'script-src':["'self'",...google],
+    'connect-src':["'self'",...google,'https://*.google.com','data:','blob:'],
+    'img-src':["'self'",'data:','blob:',...google,'https://*.google.com','https://*.googleusercontent.com'],
+    'style-src':["'self'","'unsafe-inline'",'https://fonts.googleapis.com'],
+    'worker-src':["'self'",'blob:']}}});
+ app.use((req,res,next)=>(process.env.GOOGLE_MAPS_BROWSER_KEY&&/^\/projects\/\d+\/survey\/?$/.test(req.path)?
+   mapHeaders:defaults)(req,res,next));
  app.use(express.static(path.join(root,'public')));
  app.get('/health',async(req,res)=>{try{await verifySchema(db);res.json({status:'ok'});}catch{res.status(503).json({status:'unavailable'});}});
  const Store=pgSession(session);

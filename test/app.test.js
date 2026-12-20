@@ -80,6 +80,13 @@ test('authenticated planning workflow, persistence, exports, uploads and authori
  const created=await post(site+'/projects',data);
  assert.equal(created.status,302);
  const project=created.headers.location;
+ const saveSurvey=(agent,csrf,drawing,revision=0)=>agent.post(project+'/survey').set('x-csrf-token',csrf).send({drawing,revision});
+ const sketch={pin:{lat:-26,lng:28,zoom:18},background:null,calibration:[],metres:0,fence:[],cable:[],cameras:[],
+   notes:[{x:30,y:100,text:'Check the gate'}],strokes:[[{x:0,y:0},{x:120,y:600}]]};
+ assert.equal((await saveSurvey(a,token,sketch)).status,200);
+ assert.match((await a.get(project+'/survey')).text,/Check the gate/);
+ assert.equal((await saveSurvey(a,token,sketch)).status,409);
+ assert.equal((await saveSurvey(tech,tt,sketch,1)).status,403);
  assert.match((await a.get('/projects')).text,/NDX-\d{4}-0001/);
  assert.equal((await a.get(project+'/edit')).status,200);
  assert.equal((await post(project,{...data,status:'Completed',revision:1})).status,409);

@@ -7,3 +7,9 @@ Use Node 24 and PostgreSQL 16+. Follow README for account creation and the Railw
 4. On migration failure verify transaction rollback and review logs before retry. For application regressions restore the previous compatible image and retain added data. If restoration is necessary, restore database and matching uploads to separate resources, reconcile newer writes, test and switch only after approval. Never drop production tables as rollback.
 
 Railway credentials, staging backups, persistence across deployment and recovery have not been verified here.
+
+## Optional Google Maps
+1. Use a billing-enabled Google Cloud project with Maps JavaScript API enabled. Set a quota and billing alerts. Create a dedicated browser key restricted to that API and the exact HTTPS website referrers you serve, e.g. `https://nordx-network-mapper-production.up.railway.app/*`. Use a separate restricted development key for localhost.
+2. Set `GOOGLE_MAPS_BROWSER_KEY` in the Railway web service variables and restart the service during an authorised deployment. This browser key is visible to authenticated survey users. Never use a server key or service-account credential here.
+3. Check a satellite pin, pan, zoom, edit and reload on the permitted origin. Maps loads on selection or opening a saved map survey. Google receives map requests for that area. Nordx stores the pin and drawing data without storing Google imagery. Review Google Maps Platform terms and privacy notices before rollout.
+4. Without the key the map picker is disabled. Saved map annotations still open without imagery. Blank and uploaded backgrounds remain available.
