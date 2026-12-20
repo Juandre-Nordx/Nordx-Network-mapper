@@ -33,3 +33,15 @@ export function gaps(points,cameras,scale){
  }
  return {missing,metres};
 }
+
+// Local Web Mercator ground resolution at the site pin, for site-scale estimates only.
+export function surveyScale(drawing){
+ if(drawing.pin){
+   const {lat,zoom}=drawing.pin;
+   return 2*Math.PI*6378137*Math.cos(lat*Math.PI/180)/(256*2**zoom);
+ }
+ const {calibration,metres}=drawing;
+ if(calibration.length!==2||!(metres>=0.01&&metres<=100000))return null;
+ const span=distance(...calibration);
+ return span>=1?metres/span:null;
+}

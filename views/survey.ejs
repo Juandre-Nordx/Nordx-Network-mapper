@@ -1,16 +1,33 @@
 <%- include('header') %>
 <a href="/projects/<%= p.id %>">← <%= p.name %></a>
 <h1>Site survey</h1>
-<p>Choose a background first. Click two known points and enter their separation in metres. Use a flat, undistorted plan. Draw the fence in order without crossing lines. The last point connects to the first.</p>
-<section id="survey" data-state="<%= JSON.stringify(survey||null) %>" data-edit="<%= manage %>">
+<p>Drop a pin on Google Maps or sketch on a blank grid or site image. Draw and add notes immediately. Calibrate an image only when you need measurements.</p>
+<section id="survey" data-state="<%= JSON.stringify(survey||null) %>" data-edit="<%= manage %>" data-key="<%= mapsKey %>" data-center="<%= JSON.stringify(center) %>">
+<% if(manage){ %>
+<div class="survey-actions">
+<button id="pickMap" <%= mapsKey?'':'disabled' %>>Drop a Google Maps pin</button>
+<button id="cancelMap" hidden>Cancel pin placement</button>
+<button id="recenter" hidden>Return to pin</button>
+<span id="pinInfo"></span>
+</div>
+<% if(!mapsKey){ %><p>Google Maps needs a browser key. Blank grids and uploaded plans are available now.</p><% } %>
+<% } %>
+<div id="locator" hidden>
+<p>Pan or zoom to the site, then click the map to pin the centre of your drawing. Zoom in to street level first.</p>
+<div class="survey-actions">
+<label>Latitude, longitude <input id="coordinates" placeholder="-26.2041, 28.0473"></label>
+<button id="goTo">Go to coordinates</button><button id="locate">My location</button>
+</div></div>
+<div id="toolbar">
 <fieldset class="fields" <%= manage?'':'disabled' %>>
-<label>Background<select id="background"><option value="">Blank grid</option>
+<label>Background<select id="background"><option value="map" hidden>Google Maps</option><option value="">Blank grid</option>
 <% for(const photo of photos){ %><option value="<%= photo.id %>"><%= photo.original_name %></option><% } %>
 </select></label>
-<label>Tool<select id="tool"><option value="calibration">Calibrate</option><option value="fence">Perimeter</option><option value="cable">Cable route</option><option value="cameras">Place camera</option></select></label>
-<label>Known metres<input type="number" step="any" id="metres" min="0.01"></label>
-<button id="undo">Undo point</button><button id="redo">Redo point</button>
+<label>Tool<select id="tool"><option value="pan" hidden>Pan map</option><option value="strokes" selected>Freehand</option><option value="notes">Add note</option><option value="calibration">Calibrate</option><option value="fence">Perimeter</option><option value="cable">Cable route</option><option value="cameras">Place camera</option></select></label>
+<label id="known">Known metres<input type="number" step="any" id="metres" min="0.01"></label>
+<button id="undo">Undo</button><button id="redo">Redo</button>
 </fieldset>
+<p id="hint"></p>
 <details id="camera" class="card"><summary>Camera settings · apply to next placement</summary>
 <fieldset class="fields" <%= manage?'':'disabled' %>>
 <label>Label<input id="label" maxlength="80" value="CAM-01"></label>
@@ -21,12 +38,21 @@
 <label>Blind zone m<input type="number" id="near" value="0"></label>
 <label>Range m<input type="number" id="range" value="30"></label>
 </fieldset></details>
+</div>
 <output id="metrics" aria-live="polite"></output>
-<canvas id="drawing" width="1200" height="800" aria-label="Site plan"></canvas>
+<div id="map" hidden aria-label="Google Maps site location"></div>
+<div id="sheet"><canvas id="drawing" width="1200" height="800" aria-label="Site plan"></canvas></div>
+<div class="survey-actions">
+<% if(manage){ %><button id="saveSurvey">Save survey</button><% } %>
+<span role="status" id="message"></span></div>
+<dialog id="noteDialog">
+<form method="dialog" class="stack">
+<label>Site note<textarea id="noteText" maxlength="500" rows="4" required></textarea></label>
+<div class="survey-actions"><button value="save">Save note</button><button value="cancel" formnovalidate>Cancel</button></div>
+</form></dialog>
+<section id="noteList"></section>
 <p>Blue perimeter · amber cable · red dots indicate possible gaps. Camera sectors are geometric estimates with manually entered ranges. No obstacles, terrain, lighting, PTZ motion or thermal detection modelling. Verify on site.</p>
 <div id="schedule"></div>
-<% if(manage){ %><button id="saveSurvey">Save survey</button><% } %>
-<span role="status" id="message"></span>
 </section>
 <script type="module" src="/survey.js"></script>
 <%- include('footer') %>

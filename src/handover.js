@@ -1,5 +1,5 @@
 import PDFDocument from 'pdfkit';
-import {measure,distance} from '../public/measure.js';
+import {measure,surveyScale} from '../public/measure.js';
 
 export const checks=['Mounting and labels','Power and connectivity','Configuration and function','Evidence reviewed'];
 export async function handover(rows,p,res){
@@ -24,13 +24,18 @@ export async function handover(rows,p,res){
  line(p.details.scope||'No scope supplied');
  if(survey){
    const d=survey.drawing;
-   const scale=d.metres/distance(...d.calibration);
-   const boundary=measure(d.fence,scale,true);
+   const scale=surveyScale(d);
+
    heading('Survey estimates / revision '+survey.revision);
-   line('Route: '+measure(d.cable,scale).length.toFixed(1)+' m');
-   if(d.fence.length)line('Boundary: '+boundary.length.toFixed(1)+' m    Area: '+boundary.area.toFixed(1)+' m²');
-   for(const c of d.cameras)line(c.label+' / '+c.kind+' / '+c.basis+' range '+c.range+' m');
-   line('Coverage is not certified. Verify field performance separately.');
+   if(!scale)line('Uncalibrated drawing. Measurements unavailable.');
+   else {
+     const boundary=measure(d.fence,scale,true);
+     if(d.pin)line('Map estimate at '+d.pin.lat+', '+d.pin.lng);
+     line('Route: '+measure(d.cable,scale).length.toFixed(1)+' m');
+     if(d.fence.length)line('Boundary: '+boundary.length.toFixed(1)+' m    Area: '+boundary.area.toFixed(1)+' m²');
+     for(const c of d.cameras)line(c.label+' / '+c.kind+' / '+c.basis+' range '+c.range+' m');
+     line('Coverage is not certified. Verify field performance separately.');
+   }
  }
  heading('Equipment and commissioning');
  for(const i of equipment){

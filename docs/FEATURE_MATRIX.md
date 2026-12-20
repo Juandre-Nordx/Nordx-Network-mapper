@@ -5,7 +5,7 @@ The requirements in MASTER_ROADMAP are targets. Unlisted requirements remain ope
 |---|---|---|
 |0.2 partial|app.test.js verifies profiles, scope, reference, project creation, staged edits, stale writes and grants|Structured contacts, floors, client files, transition rules, historical plan versions|
 |0.3 partial|Dashboard filters, real open counts, assignments, due dates, review, minutes and idempotent equipment tasks|Dependencies, capacity, calendars, Gantt, recurring work, expanded KPIs|
-|0.4 partial|Solar browser run calibrates and reloads survey, fence and route. Site photo background supported|Licensed maps, PDF imports, CAD tools, layers, multi-floor surveys|
+|0.4 partial|Solar browser run calibrates and reloads survey, fence and route. Google Maps pin overlay (simulated test), freehand notes and site photos supported|Live Maps verification, PDF imports, CAD tools, layers, multi-floor surveys|
 |0.5 partial|Manual camera sectors, blind zones, range basis, union gap samples and visible DORI unit tests|Terrain, occlusion, thermal model, tilt, area coverage, verified optics|
 |0.6 partial|Existing cabinet groups, port labels, cable routing and PDF tests. Fictional topology saves through API|Shared physical device mapping, VLAN, IP and port conflict checks, rack units|
 |0.7 partial|engineering.test.js exercises storage, power, network, cable, wireless and visible estimates|Persisting scenarios, hardware constraints, controller sizing and terrain|

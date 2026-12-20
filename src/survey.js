@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {distance} from '../public/measure.js';
+import {surveyScale} from '../public/measure.js';
 
 const point=z.object({x:z.number().min(0).max(1200),y:z.number().min(0).max(800)});
 const camera=point.extend({
@@ -10,19 +10,28 @@ const camera=point.extend({
 }).refine(c=>c.near<c.range);
 export const drawing=z.object({
  background:z.number().int().positive().nullable(),
- calibration:z.array(point).length(2).refine(([a,b])=>distance(a,b)>=1),
- metres:z.number().min(0.01).max(100000),
+ pin:z.object({lat:z.number().min(-85).max(85),lng:z.number().min(-180).max(180),
+   zoom:z.number().int().min(15).max(22)}).nullable().default(null),
+ notes:z.array(point.extend({text:z.string().trim().min(1).max(500)})).max(100).default([]),
+ strokes:z.array(z.array(point).min(2).max(2000)).max(200).default([]),
+ calibration:z.array(point).max(2),
+ metres:z.number().min(0).max(100000),
  fence:z.array(point).max(150).refine(a=>!a.length||a.length>=3),
  cable:z.array(point).max(300),
  cameras:z.array(camera).max(80)
-});
+}).refine(d=>d.strokes.reduce((sum,line)=>sum+line.length,0)<=3500)
+  .refine(d=>d.pin?!d.background&&!d.calibration.length&&!d.metres:
+    d.calibration.length===0?!d.metres:!!surveyScale(d));
 
 export function registerSurvey(app,{project,admin,rows,change}){
  app.get('/projects/:id/survey',project,async(req,res)=>{
    const p=req.project;
    const [survey]=await rows('SELECT * FROM surveys WHERE project_id=$1',[p.id]);
    const photos=await rows("SELECT id,original_name FROM uploads WHERE site_id=$1 AND mime IN ('image/png','image/jpeg')",[p.site_id]);
-   res.render('survey',{p,survey,photos});
+   const [{profile}]=await rows('SELECT profile FROM sites WHERE id=$1',[p.site_id]);
+   const center=typeof profile.latitude==='number'&&typeof profile.longitude==='number'?
+     {lat:profile.latitude,lng:profile.longitude}:null;
+   res.render('survey',{p,survey,photos,center,mapsKey:process.env.GOOGLE_MAPS_BROWSER_KEY||''});
  });
  app.post('/projects/:id/survey',admin,project,async(req,res)=>{
    const data=drawing.parse(req.body.drawing);

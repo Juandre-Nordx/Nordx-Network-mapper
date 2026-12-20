@@ -5,8 +5,9 @@ import subprocess
 from playwright.sync_api import sync_playwright
 
 password = secrets.token_hex(24)
+mock_maps = os.environ.get('NORDX_TEST_MAPS') == '1'
 server = subprocess.Popen(['node', 'scripts/demo-server.js'], stdout=subprocess.PIPE,
-                          env=dict(os.environ, DEMO_PASSWORD=password), text=True)
+                          env=dict(os.environ, DEMO_PASSWORD=password, GOOGLE_MAPS_BROWSER_KEY='intercepted-browser-test' if mock_maps else ''), text=True)
 try:
     origin = 'http://127.0.0.1:' + server.stdout.readline().strip()
     with sync_playwright() as browser:
@@ -61,6 +62,7 @@ try:
         assert 'R24350.00' in page.inner_text('main')
         assert '18' in page.inner_text('#tasks')
         page.goto(origin + '/projects/1/survey')
+        page.select_option('#tool','calibration')
         page.fill('#metres','100')
         canvas = page.locator('#drawing')
         bounds = canvas.bounding_box()
@@ -83,10 +85,26 @@ try:
             page.fill('#angle',str(angle))
             page.fill('#range','60')
             point(x,y)
+        page.select_option('#tool','notes')
+        point(500,300)
+        page.fill('#noteText','Check gate clearance')
+        page.click('#noteDialog button[value=save]')
+        page.click('#undo')
+        assert not page.locator('#noteList p').count()
+        page.click('#redo')
+        page.select_option('#tool','strokes')
+        canvas.scroll_into_view_if_needed()
+        box=canvas.bounding_box()
+        page.mouse.move(box['x']+140,box['y']+180)
+        page.mouse.down()
+        page.mouse.move(box['x']+230,box['y']+260,steps=10)
+        page.mouse.up()
         page.click('#saveSurvey')
         page.get_by_text('Saved revision 1').wait_for()
         page.reload()
         page.get_by_text('Calibrated ·',exact=False).first.wait_for()
+        assert 'Check gate clearance' in page.inner_text('#noteList')
+        assert page.eval_on_selector('#survey','el => JSON.parse(el.dataset.state).drawing.strokes.length')==1
         print(page.inner_text('#metrics'))
         assert '400.0 m' in page.inner_text('#metrics')
         assert page.locator('#schedule p').count()==4
@@ -123,6 +141,10 @@ try:
             assert page.goto(origin + route).ok
             assert page.evaluate('document.documentElement.scrollWidth<=390'), route
         page.screenshot(path='docs/screenshots/mobile.png')
+        if mock_maps:
+            from map_smoke import check_map
+            page.set_viewport_size({'width':1440,'height':960})
+            check_map(page,origin)
         chrome.close()
 finally:
     server.terminate()

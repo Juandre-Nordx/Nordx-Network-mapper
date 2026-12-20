@@ -31,3 +31,16 @@ summary{cursor:pointer;font-weight:700}
 #drawing{display:block;width:100%;background:white;cursor:crosshair;border-radius:10px}
 #metrics{display:block;background:#10263d;color:white;padding:16px;border-radius:10px}
 @media print{header,footer,nav{display:none!important}.card{box-shadow:none}body{background:white}}
+
+.survey-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:14px 0}
+#survey [hidden]{display:none!important}
+#survey button:disabled{opacity:.55;cursor:not-allowed}
+#survey #drawing{touch-action:none}
+#survey #map{height:clamp(390px,65vh,800px);border-radius:12px;overflow:hidden}
+#survey #map #drawing{position:absolute;max-width:none;background:transparent;border:2px dashed #fff;box-sizing:content-box;outline:1px solid #125883}
+#noteDialog{width:min(460px,92vw);border:0;border-radius:16px;padding:24px}
+#noteDialog::backdrop{background:#10263d99}
+#noteDialog textarea{width:100%;margin-top:10px}
+#noteList p{flex:1;min-width:140px;white-space:pre-wrap;overflow-wrap:anywhere}
+#survey #message{font-weight:600;color:#164c63}
+#survey #hint{margin-top:0}

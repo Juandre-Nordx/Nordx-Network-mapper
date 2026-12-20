@@ -14,3 +14,6 @@ See PROJECT_AUDIT for baseline, FEATURE_MATRIX for tested and missing requiremen
 2. Add discipline-specific evidence, snag resolution, completion invariants under concurrent edits and signed handover snapshots. Expand the solar test to separate technician and manager sessions.
 3. Implement remaining scheduling, design, inventory and maintenance requirements from FEATURE_MATRIX. Establish company isolation before onboarding multiple organisations.
 4. Obtain licensed imagery and communications integrations when required. Staging access, backup restore, electrical review and physical verification are outstanding. See DEPLOYMENT and TEST_PLAN. No production changes authorised or performed.
+
+## Survey follow-up
+Added Google Maps pin placement, scaled overlays, freehand sketches and editable numbered notes. Blank and photo drawings can be saved uncalibrated. Existing survey JSON remains readable without migration. Build and 20 tests passed. Chromium checked the keyless workflow and a simulated map. Live Maps JavaScript API verification requires a restricted browser key. See DEPLOYMENT.md.
