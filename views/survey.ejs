@@ -1,0 +1,32 @@
+<%- include('header') %>
+<a href="/projects/<%= p.id %>">← <%= p.name %></a>
+<h1>Site survey</h1>
+<p>Choose a background first. Click two known points and enter their separation in metres. Use a flat, undistorted plan. Draw the fence in order without crossing lines. The last point connects to the first.</p>
+<section id="survey" data-state="<%= JSON.stringify(survey||null) %>" data-edit="<%= manage %>">
+<fieldset class="fields" <%= manage?'':'disabled' %>>
+<label>Background<select id="background"><option value="">Blank grid</option>
+<% for(const photo of photos){ %><option value="<%= photo.id %>"><%= photo.original_name %></option><% } %>
+</select></label>
+<label>Tool<select id="tool"><option value="calibration">Calibrate</option><option value="fence">Perimeter</option><option value="cable">Cable route</option><option value="cameras">Place camera</option></select></label>
+<label>Known metres<input type="number" step="any" id="metres" min="0.01"></label>
+<button id="undo">Undo point</button><button id="redo">Redo point</button>
+</fieldset>
+<details id="camera" class="card"><summary>Camera settings · apply to next placement</summary>
+<fieldset class="fields" <%= manage?'':'disabled' %>>
+<label>Label<input id="label" maxlength="80" value="CAM-01"></label>
+<label>Type<select id="kind"><option>Visible</option><option>Thermal</option><option>PTZ</option><option>Panoramic</option></select></label>
+<label>Range basis<select id="basis"><option>Estimated</option><option>Manufacturer</option><option>Field tested</option></select></label>
+<label>Heading ° clockwise from right<input type="number" id="heading" value="0"></label>
+<label>View °<input type="number" id="angle" value="90"></label>
+<label>Blind zone m<input type="number" id="near" value="0"></label>
+<label>Range m<input type="number" id="range" value="30"></label>
+</fieldset></details>
+<output id="metrics" aria-live="polite"></output>
+<canvas id="drawing" width="1200" height="800" aria-label="Site plan"></canvas>
+<p>Blue perimeter · amber cable · red dots indicate possible gaps. Camera sectors are geometric estimates with manually entered ranges. No obstacles, terrain, lighting, PTZ motion or thermal detection modelling. Verify on site.</p>
+<div id="schedule"></div>
+<% if(manage){ %><button id="saveSurvey">Save survey</button><% } %>
+<span role="status" id="message"></span>
+</section>
+<script type="module" src="/survey.js"></script>
+<%- include('footer') %>

@@ -60,6 +60,37 @@ try:
         page.reload()
         assert 'R24350.00' in page.inner_text('main')
         assert '18' in page.inner_text('#tasks')
+        page.goto(origin + '/projects/1/survey')
+        page.fill('#metres','100')
+        canvas = page.locator('#drawing')
+        bounds = canvas.bounding_box()
+
+        def point(x,y):
+            canvas.click(position={'x':x*bounds['width']/1200,'y':y*bounds['height']/800})
+
+        for tool, points in [('calibration',[(300,100),(900,100)]),
+                             ('fence',[(300,100),(900,100),(900,700),(300,700)]),
+                             ('cable',[(600,400),(300,400),(300,100)])]:
+            page.select_option('#tool',tool)
+            for x,y in points:
+                point(x,y)
+        page.select_option('#tool','cameras')
+        for i,(x,y,kind,heading,angle) in enumerate([(300,100,'Thermal',0,45),(900,700,'Thermal',180,45),
+                                                    (300,700,'PTZ',270,45),(900,100,'Panoramic',90,180)]):
+            page.fill('#label',devices[i])
+            page.select_option('#kind',kind)
+            page.fill('#heading',str(heading))
+            page.fill('#angle',str(angle))
+            page.fill('#range','60')
+            point(x,y)
+        page.click('#saveSurvey')
+        page.get_by_text('Saved revision 1').wait_for()
+        page.reload()
+        page.get_by_text('Calibrated ·',exact=False).first.wait_for()
+        print(page.inner_text('#metrics'))
+        assert '400.0 m' in page.inner_text('#metrics')
+        assert page.locator('#schedule p').count()==4
+        page.locator('#survey').screenshot(path='docs/screenshots/survey.png')
         for route, shot in [('/projects/1','workspace'),('/projects','dashboard'),('/engineering','engineering')]:
             assert page.goto(origin + route).ok
             print(shot, page.evaluate('performance.getEntriesByType("navigation")[0].domContentLoadedEventEnd'))

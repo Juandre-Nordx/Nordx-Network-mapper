@@ -1,3 +1,4 @@
+import {registerSurvey} from './survey.js';
 import {estimate,example,groups} from './engineering.js';
 import {z} from 'zod';
 import {totals} from './costing.js';
@@ -75,6 +76,7 @@ export function registerProjects(app,{db,admin,site,canClient}){
      (action.startsWith('Project ')?'id':'project_id')+',$'+(args.length+1)+',$'+(args.length+2)+',to_jsonb(changed) FROM changed RETURNING project_id',
      [...args,req.user.id,action]);
  }
+ registerSurvey(app,{project,admin,rows,change});
  app.get('/projects',async(req,res)=>{
    const filter=z.object({site:id.optional(),status:note,q:note}).parse(req.query);
    const projects=await rows(base.replace('p.*,',`p.*,

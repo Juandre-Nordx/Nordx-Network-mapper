@@ -4,7 +4,7 @@
 <p class="eyebrow"><%= p.reference %> · <%= d.type %></p>
 <h1><%= p.name %></h1>
 <span class="badge"><%= p.status %></span> · <%= d.priority %> priority · <%= d.progress %>%
-<p><% if(manage){ %><a href="<%= url %>/edit">Edit project</a> · <a href="#cost">Costing</a> · <% } %><a href="#tasks">Tasks</a> · <a href="#history">History</a></p>
+<p><% if(manage){ %><a href="<%= url %>/edit">Edit project</a> · <a href="#cost">Costing</a> · <% } %><a href="<%= url %>/survey">Site survey</a> · <a href="#tasks">Tasks</a> · <a href="#history">History</a></p>
 <div class="grid"><section class="card"><h2>Overview</h2>
 <p><%= d.start||'—' %> → <%= d.deadline||'—' %> · Manager <%= team(d.manager) %></p>
 <p>Team · <%= d.technicians.map(team).join(', ')||'—' %></p>

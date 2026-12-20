@@ -61,3 +61,8 @@ CREATE TABLE IF NOT EXISTS project_items (
  unit_cost numeric(14,2) CHECK(unit_cost>=0), supplied boolean NOT NULL DEFAULT false,
  equipment_id integer REFERENCES equipment, UNIQUE(project_id,equipment_id)
 );
+
+CREATE TABLE IF NOT EXISTS surveys (
+ project_id integer PRIMARY KEY REFERENCES projects,
+ drawing jsonb NOT NULL, revision integer NOT NULL DEFAULT 1
+);

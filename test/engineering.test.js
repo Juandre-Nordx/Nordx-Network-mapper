@@ -28,3 +28,16 @@ test('solar farm subtotal excludes client equipment and keeps unknown costs visi
  assert.equal(totals([...items,{quantity:1}],d)['Gross profit on entered lines'],undefined);
  assert.equal(totals([],{'Selling price ex VAT':'0.10',vat:'15'}).VAT,'R0.02');
 });
+
+import {measure,gaps} from '../public/measure.js';
+import {drawing} from '../src/survey.js';
+test('scaled fence, open route and perimeter union with blind zones',()=>{
+ const fence=[{x:0,y:0},{x:200,y:0},{x:200,y:200},{x:0,y:200}];
+ assert.deepEqual(measure(fence,0.5,true),{area:10000,length:400});
+ assert.equal(measure(fence,0.5).length,300);
+ const cam={x:100,y:100,range:100,near:0,angle:180,heading:0};
+ assert.equal(gaps(fence,[cam,cam],0.5).metres,200);
+ assert.equal(gaps(fence,[cam,{...cam,heading:180}],0.5).metres,0);
+ assert.equal(gaps(fence,[{...cam,near:80}],0.5).metres,400);
+ assert.throws(()=>drawing.parse({fence,background:null,metres:100,calibration:[fence[0],fence[0]],cameras:[],cable:[]}));
+});
