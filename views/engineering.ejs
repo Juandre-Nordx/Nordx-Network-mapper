@@ -1,0 +1,15 @@
+<%- include('header') %>
+<p class="eyebrow">ENGINEERING / PRELIMINARY ESTIMATES</p>
+<h1>Design checks</h1>
+<p>Illustrative inputs only. Replace with verified specifications. No results are saved to a project.</p>
+<p>Assumes continuous peak traffic on one link, equal disks with dedicated parity capacity, constant load and ideal line of sight. Verify RAID support, terrain, power protection and solar sizing with qualified engineers. Visible DORI estimates exclude thermal and panoramic optics. Confirm actual coverage on site.</p>
+<form>
+<% for(const [group,fields] of Object.entries(groups)){ %>
+<section class="card"><h2><%= group %></h2>
+<div class="fields">
+<% for(const [key,[label,value]] of Object.entries(fields)){ %><label><%= label %><input required name="<%= key %>" type="<%= typeof value==='number'?'number':'text' %>" step="any" value="<%= values[key] %>"></label><% } %>
+</div><button>Recalculate all</button>
+<div class="fields"><% for(const [label,v] of Object.entries(results[group])){ %>
+<div><%= label %><h3><%= typeof v==='number'?v.toLocaleString('en-ZA',{maximumFractionDigits:3}):v %></h3></div>
+<% } %></div></section><% } %>
+</form><%- include('footer') %>

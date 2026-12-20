@@ -1,3 +1,4 @@
+import {estimate,example,groups} from './engineering.js';
 import {z} from 'zod';
 import {totals} from './costing.js';
 
@@ -22,6 +23,15 @@ const projectSchema=z.object({
 }).refine(v=>!v.start||!v.deadline||v.start<=v.deadline);
 
 export function registerProjects(app,{db,admin,site,canClient}){
+ app.get("/engineering",(req,res)=>{
+   const values={...example};
+   for(const [key,value] of Object.entries(example)){
+     if(req.query[key]===undefined)continue;
+     const raw=z.string().trim().min(1).parse(req.query[key]);
+     values[key]=typeof value==="number"?Number(raw):raw;
+   }
+   res.render("engineering",{groups,values,results:estimate(values)});
+ });
  const rows=async(sql,args=[])=>(await db.query(sql,args)).rows;
  const stages=async()=> (await rows('SELECT name FROM project_stages ORDER BY position,name')).map(s=>s.name);
  const base='SELECT p.*,s.name AS site,c.name AS client,c.id AS client_id FROM projects p JOIN sites s ON s.id=p.site_id JOIN clients c ON c.id=s.client_id';
