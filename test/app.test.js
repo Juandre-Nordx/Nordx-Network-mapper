@@ -1,3 +1,4 @@
+import {checks} from '../src/handover.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
@@ -105,7 +106,9 @@ test('authenticated planning workflow, persistence, exports, uploads and authori
  assert.equal((await post(delivery+'/assets',asset)).status,409);
  assert.equal((await post(project+'/generate',{phase:'Commission'})).status,302);
  const commission=(await db.query("SELECT id FROM tasks WHERE phase='Commission'")).rows[0].id;
- assert.equal((await post(project+'/tasks/'+commission,{state:'Done',minutes:30})).status,302);
+ assert.equal((await post(project+'/tasks/'+commission,{state:'Done',minutes:30})).status,409);
+ assert.equal((await post(project+'/tasks/'+commission,{state:'Done',minutes:30,checks})).status,302);
+ assert.equal((await a.get(project+'/handover')).headers['content-type'],'application/pdf');
  assert.equal((await post(delivery+'/assets',asset)).status,302);
  assert.match((await a.get(delivery)).text,/UNIT1/);
  assert.equal((await tech.get(project)).status,404);

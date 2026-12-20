@@ -91,6 +91,29 @@ try:
         assert '400.0 m' in page.inner_text('#metrics')
         assert page.locator('#schedule p').count()==4
         page.locator('#survey').screenshot(path='docs/screenshots/survey.png')
+        delivery = '/projects/1/delivery'
+        post(delivery+'/quotes',dict(expires='2099-01-01',terms='Simulation only. No commercial offer.'))
+        post(delivery+'/quotes/1',dict(decision='Accepted',evidence='Simulated acceptance'))
+        post(delivery+'/orders',dict(item=1,supplier='Demo',po='SIM-1',ordered=1,received=1,expected=''))
+        assert page.goto(origin+delivery).ok
+        for i in range(1,19):
+            route='/projects/1/tasks/'+str(i)
+            post(route+'/assign',dict(owner=1,due='2028-01-01'))
+            form=page.request
+            if i<=9:
+                post(route,dict(state='Done',reason='Simulated installation',minutes=45))
+            else:
+                response=form.post(origin+route,data=dict(state='Done',minutes=30,reason='Simulation only',
+                    checks=['Mounting and labels','Power and connectivity','Configuration and function','Evidence reviewed']),
+                    headers={'x-csrf-token':token},max_redirects=0)
+                assert response.status==302, response.text()
+                post(delivery+'/assets',dict(device=i-9,serial='SIM-'+str(i),location='Demo site',
+                     installed='2025-01-01',warranty='',due='2028-01-01'))
+        assert page.goto(origin+delivery).ok
+        assert 'SIM-18' in page.inner_text('main')
+        pdf=page.request.get(origin+'/projects/1/handover')
+        assert pdf.body().startswith(b'%PDF')
+        print('Handover PDF bytes',len(pdf.body()))
         for route, shot in [('/projects/1','workspace'),('/projects','dashboard'),('/engineering','engineering')]:
             assert page.goto(origin + route).ok
             print(shot, page.evaluate('performance.getEntriesByType("navigation")[0].domContentLoadedEventEnd'))

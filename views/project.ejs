@@ -4,7 +4,7 @@
 <p class="eyebrow"><%= p.reference %> · <%= d.type %></p>
 <h1><%= p.name %></h1>
 <span class="badge"><%= p.status %></span> · <%= d.priority %> priority · <%= d.progress %>%
-<p><% if(manage){ %><a href="<%= url %>/edit">Edit project</a> · <a href="<%= url %>/delivery">Quotes &amp; delivery</a> · <a href="#cost">Costing</a> · <% } %><a href="<%= url %>/survey">Site survey</a> · <a href="#tasks">Tasks</a> · <a href="#history">History</a></p>
+<p><% if(manage){ %><a href="<%= url %>/edit">Edit project</a> · <a href="<%= url %>/handover">Handover PDF</a> · <a href="<%= url %>/delivery">Quotes &amp; delivery</a> · <a href="#cost">Costing</a> · <% } %><a href="<%= url %>/survey">Site survey</a> · <a href="#tasks">Tasks</a> · <a href="#history">History</a></p>
 <div class="grid"><section class="card"><h2>Overview</h2>
 <p><%= d.start||'—' %> → <%= d.deadline||'—' %> · Manager <%= team(d.manager) %></p>
 <p>Team · <%= d.technicians.map(team).join(', ')||'—' %></p>
@@ -30,9 +30,18 @@
 <button name="phase" value="Install">Installation</button> <button name="phase" value="Commission">Commissioning</button></form><% }} %>
 <% for(const t of tasks){ %><section class="card">
 <h3><%= t.title %></h3><p><%= t.owner||'Unassigned' %> · <%= t.priority %> · <%= t.due?new Date(t.due).toLocaleDateString('sv-SE',{timeZone:'Africa/Johannesburg'}):'No deadline' %> · <%= t.state %> · <%= t.minutes %> min</p>
+<% if(manage){ %>
+<details><summary>Assign or reschedule</summary>
+<form class="fields" method="post" action="<%= url %>/tasks/<%= t.id %>/assign">
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<label>Owner<select required name="owner"><option value="">Select owner</option><% for(const u of assets.team){ %><option value="<%= u.id %>" <%= u.id===t.owner_id?'selected':'' %>><%= u.name %></option><% } %></select></label>
+<label>Due<input type="date" name="due" value="<%= t.due?new Date(t.due).toLocaleDateString('sv-SE',{timeZone:'Africa/Johannesburg'}):'' %>"></label>
+<button>Schedule</button></form></details><% } %>
 <% if(manage||(user.id===t.owner_id&&t.state!=='Done')){ %>
 <form class="fields" method="post" action="<%= url %>/tasks/<%= t.id %>">
 <input type="hidden" name="_csrf" value="<%= csrf %>">
+<% if(t.phase==='Commission'){ %><div><strong>Required for review</strong>
+<% for(const key of checks){ %><label><input type="checkbox" name="checks" value="<%= key %>" <%= t.checks.includes(key)?'checked':'' %>> <%= key %></label><% } %></div><% } %>
 <label>State<select name="state"><% for(const s of ['Open','In progress','Blocked','Review',...(manage?['Done']:[])]){ %><option <%= t.state===s?'selected':'' %>><%= s %></option><% } %></select></label>
 <label>Total minutes<input type="number" min="0" name="minutes" value="<%= t.minutes %>" required></label>
 <label>Notes / reason if blocked<input name="reason" value="<%= t.reason %>"></label><button>Update task</button></form>

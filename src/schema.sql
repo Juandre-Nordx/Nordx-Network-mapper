@@ -86,3 +86,4 @@ CREATE TABLE IF NOT EXISTS installed_assets (
  service_due date NOT NULL, location text NOT NULL,
  CHECK(service_due>=installed AND (warranty IS NULL OR warranty>=installed))
 );
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS checks jsonb NOT NULL DEFAULT '[]';

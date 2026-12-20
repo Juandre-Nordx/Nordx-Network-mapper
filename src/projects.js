@@ -1,3 +1,4 @@
+import {checks,handover} from './handover.js';
 import {registerDelivery} from './delivery.js';
 import {registerSurvey} from './survey.js';
 import {estimate,example,groups} from './engineering.js';
@@ -53,7 +54,7 @@ export function registerProjects(app,{db,admin,site,canClient}){
      const column=table==='clients'?'contact':'address';
      const result=await rows('UPDATE '+table+' SET name=$1, '+column+'=$2, profile=$3 WHERE id=$4 RETURNING id',
        [name.parse(req.body.name),note.parse(req.body[column]),JSON.stringify(profile),key]);
-     if(!result.length)return res.sendStatus(404);
+     if(!result.length)return res.status(409).send('Check task assignment and complete all commissioning checks for review.');
      res.redirect('/'+table+'/'+key);
    });
  }
@@ -116,12 +117,13 @@ export function registerProjects(app,{db,admin,site,canClient}){
  }
  app.post('/sites/:id/projects',admin,site,save);
  app.post('/projects/:id',admin,project,save);
+ app.get('/projects/:id/handover',admin,project,async(req,res)=>handover(rows,req.project,res));
  app.get('/projects/:id',project,async(req,res)=>{
    const p=req.project, assets=await resources(p.site_id,p.client_id);
    const tasks=await rows('SELECT t.*,u.name AS owner FROM tasks t LEFT JOIN users u ON u.id=t.owner_id WHERE project_id=$1 ORDER BY due,t.id',[p.id]);
    const history=await rows('SELECT e.action,e.occurred,u.name FROM project_events e JOIN users u ON e.actor=u.id WHERE project_id=$1 ORDER BY e.id DESC',[p.id]);
    const items=res.locals.manage?await rows('SELECT * FROM project_items WHERE project_id=$1 ORDER BY id',[p.id]):[];
-   res.render('project',{p,assets,tasks,history,items,summary:totals(items,p.details)});
+   res.render('project',{p,assets,tasks,checks,history,items,summary:totals(items,p.details)});
  });
  app.post('/projects/:id/tasks',admin,project,async(req,res)=>{
    const p=req.project;
@@ -138,13 +140,25 @@ export function registerProjects(app,{db,admin,site,canClient}){
     ON CONFLICT DO NOTHING`,[p.id,phase,p.site_id,p.details.equipment],phase+' task generated');
    res.redirect('/projects/'+p.id+'#tasks');
  });
+ app.post('/projects/:id/tasks/:task/assign',admin,project,async(req,res)=>{
+   const p=req.project;
+   const owner=id.parse(req.body.owner);
+   if(!(await resources(p.site_id,p.client_id)).team.some(u=>u.id===owner))return res.sendStatus(400);
+   const result=await change(req,'UPDATE tasks SET owner_id=$1,due=$2 WHERE id=$3 AND project_id=$4',
+     [owner,date.parse(req.body.due)||null,id.parse(req.params.task),p.id],'Task scheduled');
+   if(!result.length)return res.sendStatus(404);
+   res.redirect('/projects/'+p.id+'#tasks');
+ });
  app.post('/projects/:id/tasks/:task',project,async(req,res)=>{
    const v=z.object({state:z.enum(['Open','In progress','Blocked','Review','Done']),reason:note,
      minutes:z.coerce.number().int().min(0).max(1000000)}).refine(t=>t.state!=='Blocked'||t.reason).parse(req.body);
    if(!res.locals.manage&&v.state==='Done')return res.sendStatus(403);
-   const result=await change(req,`UPDATE tasks SET state=$1,reason=$2,minutes=$3 WHERE project_id=$4 AND id=$5
-     AND ($6 OR (owner_id=$7 AND state!='Done'))`,[v.state,v.reason,v.minutes,req.project.id,id.parse(req.params.task),res.locals.manage,req.user.id],'Task '+v.state);
-   if(!result.length)return res.sendStatus(404);
+   const selected=z.preprocess(v=>v===undefined?[]:Array.isArray(v)?v:[v],z.array(z.enum(checks))).parse(req.body.checks);
+   const complete=checks.every(key=>selected.includes(key));
+   const result=await change(req,`UPDATE tasks SET state=$1,reason=$2,minutes=$3,checks=$8 WHERE project_id=$4 AND id=$5
+     AND (phase IS DISTINCT FROM 'Commission' OR $1 NOT IN ('Done','Review') OR $9)
+     AND ($6 OR (owner_id=$7 AND state!='Done'))`,[v.state,v.reason,v.minutes,req.project.id,id.parse(req.params.task),res.locals.manage,req.user.id,JSON.stringify(selected),complete],'Task '+v.state);
+   if(!result.length)return res.status(409).send('Check task assignment and complete all commissioning checks for review.');
    res.redirect('/projects/'+req.project.id+'#tasks');
  });
  app.post('/projects/:id/items',admin,project,async(req,res)=>{
