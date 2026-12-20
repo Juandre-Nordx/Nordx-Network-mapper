@@ -66,3 +66,23 @@ CREATE TABLE IF NOT EXISTS surveys (
  project_id integer PRIMARY KEY REFERENCES projects,
  drawing jsonb NOT NULL, revision integer NOT NULL DEFAULT 1
 );
+
+CREATE TABLE IF NOT EXISTS quotations (
+ id serial PRIMARY KEY, project_id integer NOT NULL REFERENCES projects,
+ issued timestamptz NOT NULL DEFAULT now(), expires date NOT NULL,
+ snapshot jsonb NOT NULL, decision text CHECK(decision IN ('Accepted','Rejected')),
+ evidence text, decided timestamptz
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_accepted_quote ON quotations(project_id) WHERE decision='Accepted';
+CREATE INDEX IF NOT EXISTS quote_project ON quotations(project_id,id);
+CREATE TABLE IF NOT EXISTS deliveries (
+ project_id integer NOT NULL REFERENCES projects, item_id integer PRIMARY KEY REFERENCES project_items,
+ supplier text NOT NULL, purchase_order text NOT NULL, ordered integer NOT NULL CHECK(ordered>=0),
+ received integer NOT NULL CHECK(received BETWEEN 0 AND ordered), expected date
+);
+CREATE TABLE IF NOT EXISTS installed_assets (
+ project_id integer NOT NULL REFERENCES projects, equipment_id integer PRIMARY KEY REFERENCES equipment,
+ serial_number text UNIQUE NOT NULL, installed date NOT NULL, warranty date,
+ service_due date NOT NULL, location text NOT NULL,
+ CHECK(service_due>=installed AND (warranty IS NULL OR warranty>=installed))
+);

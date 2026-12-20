@@ -1,0 +1,43 @@
+<%- include('header') %>
+<% const base='/projects/'+p.id+'/delivery'; %>
+<a href="/projects/<%= p.id %>">← <%= p.name %></a>
+<h1>Quotes &amp; delivery</h1>
+<% if(!approved){ %>
+<section class="card"><h2>Issue a fixed-price quote</h2>
+<p>Review scope, quantities and contract value first. This saves a snapshot locally and supersedes earlier pending quotes. Send it separately after review.</p>
+<form class="fields" action="<%= base %>/quotes" method="post">
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<label>Valid through<input name="expires" type="date" required min="<%= today %>"></label>
+<label>Terms and payment<textarea name="terms" required maxlength="500"></textarea></label>
+<button>Issue snapshot</button></form></section><% } %>
+<% for(const q of quotes){ const status=q.decision||(q.id!==quotes[0].id?'Superseded':q.snapshot.expiry<today?'Expired':'Submitted'); %>
+<section class="card"><a href="<%= base %>/quotes/<%= q.id %>">Q-<%= q.id %> · <%= q.snapshot.total %> · <%= status %></a>
+<p><%= q.evidence %></p>
+<% if(status==='Submitted'&&!approved){ %>
+<form class="fields" method="post" action="<%= base %>/quotes/<%= q.id %>">
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<label>Client decision reference<input required name="evidence" maxlength="500"></label>
+<select aria-label="Client decision" name="decision" required><option value="">Choose decision</option><option>Accepted</option><option>Rejected</option></select>
+<button>Record final decision</button></form><% } %></section><% } %>
+<% if(approved){ %><h2>Procurement requirements</h2><p>Review non-stock lines separately. Quantities are cumulative.</p>
+<% for(const i of approved.snapshot.items.filter(i=>!i.supplied)){ const d=deliveries.find(d=>d.item_id===i.id)||{}; %>
+<section class="card"><h3><%= i.label %> · <%= i.quantity %> required</h3>
+<p><%= i.quantity-(d.ordered||0) %> to order · <%= (d.ordered||0)-(d.received||0) %> awaiting delivery</p>
+<form class="fields" method="post" action="<%= base %>/orders">
+<input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="item" value="<%= i.id %>">
+<label>Supplier<input required name="supplier" value="<%= d.supplier %>"></label>
+<label>Purchase order<input required name="po" value="<%= d.purchase_order %>"></label>
+<label>Ordered<input required name="ordered" type="number" min="1" max="<%= i.quantity %>" value="<%= d.ordered %>"></label>
+<label>Received<input required name="received" type="number" min="0" value="<%= d.received??0 %>"></label>
+<label>Expected<input name="expected" type="date" value="<%= d.expected?new Date(d.expected).toLocaleDateString('sv-SE',{timeZone:'Africa/Johannesburg'}):'' %>"></label>
+<button>Record delivery</button></form></section><% }} %>
+<h2>Asset register</h2><p>Register linked devices after commissioning review.</p>
+<% for(const device of devices){ %><section class="card"><h3><%= device.name %></h3>
+<% if(device.serial_number){ %><p><%= device.serial_number %> · <%= device.location %> · Service due <%= device.due %></p>
+<% }else{ %><form class="fields" method="post" action="<%= base %>/assets">
+<input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="device" value="<%= device.id %>">
+<label>Serial<input name="serial" required></label><label>Location<input name="location" required></label>
+<label>Installed<input type="date" name="installed" max="<%= today %>" required></label>
+<label>Warranty expiry<input type="date" name="warranty"></label>
+<label>Next maintenance<input type="date" name="due" required></label><button>Register asset</button></form><% } %></section><% } %>
+<%- include('footer') %>

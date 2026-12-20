@@ -30,3 +30,4 @@ summary{cursor:pointer;font-weight:700}
 @media(max-width:540px){.stats{grid-template-columns:1fr 1fr;gap:8px}.stats .card{padding:14px}}
 #drawing{display:block;width:100%;background:white;cursor:crosshair;border-radius:10px}
 #metrics{display:block;background:#10263d;color:white;padding:16px;border-radius:10px}
+@media print{header,footer,nav{display:none!important}.card{box-shadow:none}body{background:white}}
