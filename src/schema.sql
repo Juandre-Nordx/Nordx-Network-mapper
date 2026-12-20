@@ -16,3 +16,48 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TR
 ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_version INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
 ALTER TABLE users ADD CONSTRAINT users_role_check CHECK(role IN ('superadmin','admin','technician'));
+
+ALTER TABLE clients ADD COLUMN IF NOT EXISTS profile jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE sites ADD COLUMN IF NOT EXISTS profile jsonb NOT NULL DEFAULT '{}';
+
+CREATE TABLE IF NOT EXISTS project_stages (name text PRIMARY KEY, position integer NOT NULL);
+INSERT INTO project_stages
+SELECT name, position FROM unnest(ARRAY['Enquiry','Site survey required','Site survey completed',
+'Design in progress','Costing','Quotation submitted','Awaiting approval','Approved','Procurement',
+'Scheduled','Installation in progress','Testing','Snagging','Awaiting handover','Completed','On hold',
+'Cancelled','Archived']) WITH ORDINALITY AS stage(name,position) ON CONFLICT DO NOTHING;
+
+CREATE SEQUENCE IF NOT EXISTS project_serial;
+CREATE TABLE IF NOT EXISTS projects (
+ id serial PRIMARY KEY,
+ reference text UNIQUE NOT NULL DEFAULT ('NDX-' || to_char(now() AT TIME ZONE 'Africa/Johannesburg','YYYY')
+   || '-' || to_char(nextval('project_serial'),'FM9999999999999990000')),
+ site_id integer NOT NULL REFERENCES sites,
+ name text NOT NULL,
+ status text NOT NULL REFERENCES project_stages,
+ details jsonb NOT NULL DEFAULT '{}',
+ revision integer NOT NULL DEFAULT 1,
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS project_site ON projects(site_id);
+CREATE TABLE IF NOT EXISTS project_events (
+ id serial PRIMARY KEY, project_id integer NOT NULL REFERENCES projects,
+ actor integer NOT NULL REFERENCES users, occurred timestamptz NOT NULL DEFAULT now(),
+ action text NOT NULL, snapshot jsonb NOT NULL
+);
+CREATE INDEX IF NOT EXISTS project_history ON project_events(project_id,id);
+CREATE TABLE IF NOT EXISTS tasks (
+ id serial PRIMARY KEY, project_id integer NOT NULL REFERENCES projects,
+ title text NOT NULL, owner_id integer REFERENCES users,
+ due date, priority text NOT NULL DEFAULT 'Normal',
+ state text NOT NULL DEFAULT 'Open' CHECK(state IN ('Open','In progress','Blocked','Review','Done')),
+ reason text NOT NULL DEFAULT '', minutes integer NOT NULL DEFAULT 0 CHECK(minutes>=0),
+ equipment_id integer REFERENCES equipment, phase text,
+ UNIQUE(project_id,equipment_id,phase)
+);
+CREATE TABLE IF NOT EXISTS project_items (
+ id serial PRIMARY KEY, project_id integer NOT NULL REFERENCES projects,
+ label text NOT NULL, quantity integer NOT NULL CHECK(quantity>0),
+ unit_cost numeric(14,2) CHECK(unit_cost>=0), supplied boolean NOT NULL DEFAULT false,
+ equipment_id integer REFERENCES equipment, UNIQUE(project_id,equipment_id)
+);

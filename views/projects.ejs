@@ -1,0 +1,20 @@
+<%- include('header') %>
+<p class="eyebrow">OPERATIONS / <%= today %></p><h1>Projects</h1>
+<% const active=projects.filter(p=>!['Archived','Completed','Cancelled'].includes(p.status)); %>
+<div class="stats">
+<% for(const [label,count] of Object.entries({'Active':active.length,'Awaiting approval':active.filter(p=>p.status==='Awaiting approval').length,'Overdue':active.filter(p=>p.details.deadline&&p.details.deadline<today).length,'Open tasks':projects.reduce((n,p)=>n+p.outstanding,0)})){ %>
+<div class="card"><strong><%= count %></strong><%= label %></div><% } %></div>
+<form class="fields">
+<% if(filter.site){ %><input type="hidden" name="site" value="<%= filter.site %>"><% } %>
+<label>Search<input name="q" value="<%= filter.q %>" placeholder="Client, site, type or project"></label>
+<label>Status<select name="status"><option value="">All stages</option><% for(const s of stages){ %><option <%= filter.status===s?'selected':'' %>><%= s %></option><% } %></select></label>
+<button>Filter</button><a href="/projects">Clear filters</a></form>
+<p><a href="/">Choose a client and site</a> to start a project.</p>
+<% if(!projects.length){ %><p>No matching projects.</p><% } %>
+<% for(const p of projects){ %>
+<a class="card project-row" href="/projects/<%= p.id %>">
+<div><small><%= p.reference %></small><h3><%= p.name %></h3><%= p.client %> / <%= p.site %></div>
+<div><span class="badge"><%= p.status %></span><p>Due <%= p.details.deadline||'—' %></p></div>
+<div><%= p.details.progress %>% · <%= p.outstanding %> open tasks<br><progress max="100" value="<%= p.details.progress %>"></progress></div>
+</a><% } %>
+<%- include('footer') %>
