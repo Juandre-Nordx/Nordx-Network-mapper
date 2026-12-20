@@ -1,0 +1,4 @@
+# Baseline 5142f7a
+Node 24, Express 5, EJS, Zod, PostgreSQL 17 locally. No AGENTS.md. npm run build (syntax), npm test with real startup URL (13 passed, zero skipped), /health and login passed. No Railway changes.
+
+Clients have one contact and sites have an address. Users have three roles, versioned sessions, CSRF protection and client grants. No company boundary. Schema runs under an advisory lock before listen. Plans store independent JSON nodes, named cabinet groups, colours, port labels and routed edges. SVG editor supports pan and resize. PDFKit shares routing helpers and paginates schedules. Site inventory and diagram nodes lack a shared physical device key. Files require a persistent Railway volume. No project lifecycle, task scheduling or commercial ledger. Risks include stale diagram overwrites, broad site write rights and manual deployment verification.
